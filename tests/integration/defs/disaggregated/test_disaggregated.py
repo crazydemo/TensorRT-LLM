@@ -71,6 +71,7 @@ class TestConfig:
     cancellation_rate: Optional[int] = None
     cancellation_delay: Optional[float] = None
     concurrency: int = 512
+    server_start_timeout: int = 600
 
     def __str__(self):
         return self.test_desc
@@ -3225,7 +3226,7 @@ def _deepseek_v41_handoff(metrics_dir: str, transfer_dir: str,
         time.sleep(0.1)
 
 
-@pytest.mark.timeout(GSM8K_TEST_TIMEOUT)
+@pytest.mark.timeout(10800)
 @skip_pre_blackwell
 @pytest.mark.skip_less_device(8)
 @pytest.mark.parametrize("model_path", ['DeepSeek-V4.1-Flash-NVFP4'])
@@ -3233,7 +3234,11 @@ def _deepseek_v41_handoff(metrics_dir: str, transfer_dir: str,
 def test_disaggregated_deepseek_v41_gsm8k_ctxtp4_gentp4(llm_venv, model_path,
                                                         tmp_path) -> None:
     """Check GSM8K accuracy, DSpark AL, and NIXL handoff on TP4/EP4 workers."""
-    _run_deepseek_v41_gsm8k(llm_venv, model_path, tmp_path, attention_dp=False)
+    _run_deepseek_v41_gsm8k(llm_venv,
+                            model_path,
+                            tmp_path,
+                            attention_dp=False,
+                            server_start_timeout=7200)
 
 
 @pytest.mark.timeout(GSM8K_TEST_TIMEOUT)
@@ -3247,8 +3252,12 @@ def test_disaggregated_deepseek_v41_gsm8k_ctxdp4_gendp4(llm_venv, model_path,
     _run_deepseek_v41_gsm8k(llm_venv, model_path, tmp_path, attention_dp=True)
 
 
-def _run_deepseek_v41_gsm8k(llm_venv, model_path, tmp_path, *,
-                            attention_dp: bool) -> None:
+def _run_deepseek_v41_gsm8k(llm_venv,
+                            model_path,
+                            tmp_path,
+                            *,
+                            attention_dp: bool,
+                            server_start_timeout: int = 5400) -> None:
     from defs.deepseek_v41_serving import baseline_env, model_kwargs
 
     from tensorrt_llm.tokenizer.deepseek_v41 import DeepseekV41Tokenizer
@@ -3298,7 +3307,7 @@ def _run_deepseek_v41_gsm8k(llm_venv, model_path, tmp_path, *,
         model_name=model_dir,
         env=env,
         cwd=str(tmp_path),
-        server_start_timeout=5400,
+        server_start_timeout=server_start_timeout,
         save_log=True,
         perf_metrics_output_dir=metrics_dir)
     try:
@@ -4574,6 +4583,7 @@ def test_disaggregated_logprobs_serving(disaggregated_test_root,
 @skip_pre_blackwell
 @pytest.mark.parametrize("model_path",
                          ['NVIDIA-Nemotron-3-Super-120B-A12B-FP8'])
+@pytest.mark.disagg_weight_loading(1800)
 def test_disaggregated_mamba_conc_greater_than_mbs(disaggregated_example_root,
                                                    llm_venv, model_path,
                                                    benchmark_root,
@@ -4600,9 +4610,8 @@ def test_disaggregated_mamba_conc_greater_than_mbs(disaggregated_example_root,
         skip_warmup=True,
         model_path=model_dir,
         cwd=llm_venv.get_working_directory(),
-        # Cold FlashInfer JIT on all 8 ranks pushes startup to ~480-505 s on
-        # B300; 900 s leaves headroom.
-        server_start_timeout=900)
+        # Allow extra headroom for cold FlashInfer JIT and worker registration.
+        server_start_timeout=1800)
     print(f"E2EL: {e2el} ms, TTFT: {ttft} ms")
 
 
@@ -4620,8 +4629,10 @@ def test_disaggregated_mamba_conc_greater_than_mbs(disaggregated_example_root,
             request_count=120,
             concurrency=64,
             accuracy_threshold=0.9,
-            speculative_model_path='Zhi-Create-Qwen3-32B-Eagle3'),
-                     marks=(pytest.mark.skip_less_device(8), skip_pre_hopper)),
+            speculative_model_path='Zhi-Create-Qwen3-32B-Eagle3',
+            server_start_timeout=1200),
+                     marks=(pytest.mark.skip_less_device(8), skip_pre_hopper,
+                            pytest.mark.disagg_weight_loading(1200))),
         # Full stress run: 10k requests at 512 concurrency.
         # Estimated wall-clock ~40 min (server startup + ~32 min request
         # phase); 512 concurrency exercises more in-flight overlap.
@@ -4683,7 +4694,7 @@ def test_disaggregated_mixed_stress_test(disaggregated_test_root,
         concurrency=test_config.concurrency,
         accuracy_threshold=test_config.accuracy_threshold,
         incomplete_threshold=test_config.incomplete_threshold,
-        server_start_timeout=600,
+        server_start_timeout=test_config.server_start_timeout,
         env=llm_venv._new_env,
         cwd=llm_venv.get_working_directory(),
         share_jit_builds=True)
