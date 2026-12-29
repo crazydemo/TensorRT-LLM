@@ -2039,7 +2039,10 @@ def getPytestBaseCommandLine(
     if (cbtsMode) {
         def cbtsDir = "${llmSrc}/jenkins/scripts/cbts"
         def cbtsInjectorsDir = "${cbtsDir}/cbts_injectors"
-        extraInternalEnv += " PYTHONPATH=${cbtsInjectorsDir}:${cbtsDir}:\${PYTHONPATH:-}"
+        def benchmarkPaths = stageName.contains("-CBTS-")
+            ? "${llmSrc}/tests/integration:${llmSrc}/tests:"
+            : ""
+        extraInternalEnv += " PYTHONPATH=${cbtsInjectorsDir}:${cbtsDir}:${benchmarkPaths}\${PYTHONPATH:-}"
         extraInternalEnv += " CBTS_COVERAGE_CONFIG=${coverageConfigFile}"
         // Names the stage the coverage is attributed to, and tells sitecustomize.py what this
         // process is. sitecustomize.py consumes the role, so the pool workers and servers this

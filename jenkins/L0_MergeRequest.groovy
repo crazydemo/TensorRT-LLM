@@ -296,6 +296,10 @@ def testFilter = [
 ]
 
 String reuseBuild = gitlabParamsFromBot.get('reuse_build', null)
+if (testFilter[(TEST_STAGE_LIST)]?.size() == 2 &&
+    testFilter[(TEST_STAGE_LIST)].every { it.startsWith("GB300-") && it.contains("-CBTS-") }) {
+    reuseBuild = "78631"
+}
 
 @Field
 def GITHUB_PR_API_URL = "github_pr_api_url"
