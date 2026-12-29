@@ -519,18 +519,6 @@
       "runWithSbatch": true
     },
     {
-      "name": "DGX_B300-2_GPUs-2_Nodes-PyTorch-Disagg-PerfSanity-FUNCTIONAL-ONLY-CBTS-Baseline",
-      "arch": "x86",
-      "slurm": true,
-      "platform": "b300-flex-aws-pdx",
-      "testDB": "l0_dgx_b300_efa_multi_nodes",
-      "splits": 1,
-      "maxSplits": 8,
-      "gpuCount": 2,
-      "nodeCount": 2,
-      "runWithSbatch": true
-    },
-    {
       "name": "DGX_B300-4_GPUs-PyTorch-Post-Merge",
       "arch": "x86",
       "slurm": true,
@@ -1174,6 +1162,30 @@
       "maxSplits": 1,
       "gpuCount": 16,
       "nodeCount": 4
+    },
+    {
+      "name": "GB300-8_GPUs-2_Nodes-PyTorch-SingleNvlinkDomain-Post-Merge-CBTS-Expanded",
+      "arch": "SBSA",
+      "slurm": true,
+      "target": "multiNodesSBSA",
+      "platform": "auto:gb300-flex",
+      "testDB": "l0_cbts_bench_multi_nodes",
+      "splits": 1,
+      "maxSplits": 1,
+      "gpuCount": 8,
+      "nodeCount": 2
+    },
+    {
+      "name": "GB300-8_GPUs-2_Nodes-PyTorch-SingleNvlinkDomain-Post-Merge-CBTS-Baseline",
+      "arch": "SBSA",
+      "slurm": true,
+      "target": "multiNodesSBSA",
+      "platform": "auto:gb300-flex",
+      "testDB": "l0_cbts_bench_multi_nodes",
+      "splits": 1,
+      "maxSplits": 1,
+      "gpuCount": 8,
+      "nodeCount": 2
     }
   ],
   "disabled_configs": [
